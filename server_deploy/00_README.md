@@ -163,9 +163,10 @@ bash 06_inference.sh experiments/merged_v1_<时间戳>
 ```
 
 **这步会**：
-1. 跑 `run_inference.py` 在 test split 上 → 生成 JSON
-2. 跑 `evaluate.py` 算 Mask mAP / AP50 / Pearson r / Distance MAPE
+1. 跑 `run_inference.py`（**程文博版**，含 per-class 动态阈值搜索）→ 生成 JSON
+2. 跑 `evaluate.py`（**程文博版**，接受 per-class 阈值）→ 算指标
 3. 把指标打印出来
+4. **GT 缺失时自动回退**到 baseline 全局阈值
 
 **成功标志**：
 ```

@@ -28,18 +28,18 @@
 merged/
 ├── README.md              ← 你正在看的
 └── code/
-    ├── train.py           ← 融合版训练入口（这是你要跑的脚本）
+    ├── train.py           ← 融合版训练入口（你直接跑这个）
     ├── model.py           ← 薛逸龙 U-Net FPN + SE
     ├── lam_model.py       ← baseline UpLAM
     ├── acoustic_features.py ← 徐莘宁（RIR / noise / Dasheng）
     ├── augmentation.py    ← 徐莘宁（X/Z 通道交换 + 标签联动）
     ├── convert_tau_srir.py ← 徐莘宁的一次性工具
-    ├── UpLAM.pth          ← baseline 预训练权重
-    ├── run_inference.py   ← baseline（来自 /Volumes/Capitano/.../code/）
-    └── evaluate.py        ← baseline（来自 /Volumes/Capitano/.../code/）
+    ├── run_inference.py   ← 程文博（动态阈值搜索 + per-class F-score 优化）
+    ├── evaluate.py        ← 程文博（接受 per-class 阈值 + 渲染评估）
+    └── UpLAM.pth          ← baseline 预训练权重
 ```
 
-> **注意**：`run_inference.py` 和 `evaluate.py` 暂时没融合程文博的"动态阈值搜索"——如果想用，按他 `/Users/bob/Desktop/程文博/` 下的版本替换即可。
+> **重要**：merged/code/ 里的 `run_inference.py` 和 `evaluate.py` **已经是程文博的版本**（含动态阈值搜索），不需要再额外覆盖。三组优化已全部融合。
 
 ---
 
@@ -121,32 +121,29 @@ python train.py --exp_name loss_ablation \
 
 ## 5. 训练完成后怎么推理 / 评估
 
-`code/run_inference.py` 和 `code/evaluate.py` 仍是 baseline 版本（**没动态阈值**）。如果你想要动态阈值，把 `/Users/bob/Desktop/程文博/` 下的对应文件覆盖过来：
+merged/code/ 里的 `run_inference.py` 和 `evaluate.py` **已经是程文博版本**：
 
 ```bash
 cd /path/to/merged/code
-cp /Users/bob/Desktop/程文博/run_inference.py ./run_inference_cwb.py
-cp /Users/bob/Desktop/程文博/evaluate.py      ./evaluate_cwb.py
 
-# 推理
-python run_inference_cwb.py \
+# 1. 推理 + 动态阈值搜索 + 输出 JSON + 保存阈值
+python run_inference.py \
     --exp_dir experiments/merged_full_xxx \
     --gt_root /data/dcase2026_task3/dataset/labels_dev \
     --save_thresholds experiments/merged_full_xxx/thresholds.json
 
-# 评估（带动态阈值）
-python evaluate_cwb.py \
+# 2. 评估（带 per-class 动态阈值）
+python evaluate.py \
     --exp_dir experiments/merged_full_xxx \
     --thresholds_json experiments/merged_full_xxx/thresholds.json
+
+# 路径改法（如要换数据集位置）：
+export DCASE_LABELS_BASE=/some/other/path/labels_dev
+export DCASE_MIC_BASE=/some/other/path/mic_dev
+export DCASE_CODE_DIR=/some/other/code  # 默认就是当前目录
 ```
 
-如果懒得换，直接用 baseline 版（路径常量要改）：
-
-```bash
-# 改 baseline 里的 FRAMES_BASE/LABELS_BASE/MIC_BASE/UPLAM_CHECKPOINT 后：
-python run_inference.py --exp_dir experiments/merged_full_xxx
-python evaluate.py      --exp_dir experiments/merged_full_xxx
-```
+**如果 GT 缺失**（如纯推理、不评估）：加 `--no_search`，会自动回退到 baseline 全局阈值。
 
 ---
 
@@ -161,8 +158,8 @@ python evaluate.py      --exp_dir experiments/merged_full_xxx
 | `code/convert_tau_srir.py` | 徐莘宁（RIR 转换工具）|
 | `code/UpLAM.pth` | baseline |
 | `code/train.py` | **本目录新增**（融合三组优化）|
-| `code/run_inference.py` | baseline（可被程文博版替换）|
-| `code/evaluate.py` | baseline（可被程文博版替换）|
+| `code/run_inference.py` | **程文博**（含动态阈值搜索，已修路径）|
+| `code/evaluate.py` | **程文博**（接受 per-class 阈值，已修路径）|
 
 ---
 
